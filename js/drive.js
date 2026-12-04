@@ -40,3 +40,19 @@ export function drivePreviewUrl(fileId) {
 export function driveViewUrl(fileId) {
   return `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/view`;
 }
+
+// 사이트 자체 <video> 플레이어로 재생할 직접 주소 목록 (앞에서부터 시도)
+// 드라이브 플레이어(iframe)는 재생 버튼·하단 바·어두운 막이 영상 위에 덮이고
+// 바깥에서 숨길 방법이 없어서, 가능하면 휴대폰 기본 플레이어로 재생합니다.
+//  1) Google API 키가 있으면 Drive API (큰 파일도 안정적, 구간 이동 지원)
+//  2) 드라이브 직접 다운로드 주소 (키 없이 동작, 파일이 '링크가 있는 모든 사용자' 공개여야 함)
+export function driveDirectUrls(fileId) {
+  const id = encodeURIComponent(fileId);
+  const key = String(window.__DRIVE__?.apiKey || '').trim();
+  const urls = [];
+  if (key && !key.startsWith('YOUR_')) {
+    urls.push(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&key=${encodeURIComponent(key)}`);
+  }
+  urls.push(`https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`);
+  return urls;
+}

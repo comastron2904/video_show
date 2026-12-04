@@ -239,7 +239,12 @@ body.player-open .vote-btn { visibility: hidden; }
   box-shadow: 0 0 0 1px var(--line), 0 30px 90px rgba(0,0,0,.6);
 }
 .player-frame iframe { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; transform-origin: 0 0; }
-.player-foot { margin: 10px 0 0; font-size: 12px; color: var(--muted); text-align: right; }
+.player-foot { margin: 10px 0 0; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 14px; }
+.link-btn { background: none; border: 0; padding: 4px 0; color: var(--gold); font: inherit; text-decoration: underline; cursor: pointer; }
+/* 기본 <video> 플레이어: 드라이브 UI 없이 영상 비율 그대로 */
+.player-frame.native { aspect-ratio: var(--ratio, 16 / 9); max-width: calc((100dvh - 170px) * var(--ar, 1.7778)); }
+.player-frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
+.player-loading { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .player-foot a { color: var(--gold); }
 .player-foot a:not([href]) { pointer-events: none; opacity: .5; }
 body.player-open .hud-top, body.player-open .run-btn, body.player-open .near-card,
@@ -248,8 +253,10 @@ body.player-open .hint, body.player-open .name-tag3d { visibility: hidden; }
 /* 전체화면 */
 .player-stage:fullscreen { border-radius: 0; width: 100vw; height: 100vh; }
 .player-stage:fullscreen .player-frame { max-width: calc(100vh * 16 / 9); border-radius: 0; box-shadow: none; }
+.player-stage:fullscreen .player-frame.native { max-width: none; width: 100%; height: 100%; aspect-ratio: auto; }
 .player-stage:-webkit-full-screen { border-radius: 0; width: 100vw; height: 100vh; }
 .player-stage:-webkit-full-screen .player-frame { max-width: calc(100vh * 16 / 9); border-radius: 0; box-shadow: none; }
+.player-stage:-webkit-full-screen .player-frame.native { max-width: none; width: 100%; height: 100%; aspect-ratio: auto; }
 
 /* 휴대폰 세로: 화면 가득, 영상은 가로폭에 맞춰 가운데 */
 @media (max-width: 700px) {
@@ -263,7 +270,9 @@ body.player-open .hint, body.player-open .name-tag3d { visibility: hidden; }
   .player-stage { flex: 1; min-height: 0; border-radius: 0; margin: 0 calc(-1 * max(12px, env(safe-area-inset-left))); align-items: center; }
   /* 세로 화면: 4:3 칸 (영상 + 드라이브 버튼이 함께 들어갈 여유) */
   .player-frame { border-radius: 0; box-shadow: none; max-width: none; aspect-ratio: 4 / 3; width: 100%; height: auto; max-height: 100%; }
-  .player-foot { text-align: center; }
+  /* 기본 플레이어는 영상 비율 그대로 (위아래 검은 여백 최소화) */
+  .player-frame.native { aspect-ratio: var(--ratio, 16 / 9); }
+  .player-foot { justify-content: center; }
 }
 
 /* 휴대폰 가로: 제목·안내를 숨기고 영상을 화면 높이에 꽉 맞춤 */
@@ -275,7 +284,7 @@ body.player-open .hint, body.player-open .name-tag3d { visibility: hidden; }
   .player-head > div:first-child { display: none; }
   .player-actions .icon-btn { background: rgba(0,0,0,.55); }
   .player-stage { flex: 1; min-height: 0; border-radius: 0; align-items: stretch; }
-  .player-frame { max-width: none; aspect-ratio: auto; width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+  .player-frame, .player-frame.native { max-width: none; aspect-ratio: auto; width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
   .player-foot { display: none; }
 }
 

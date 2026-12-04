@@ -7,5 +7,9 @@ module.exports = (req, res) => {
 
   res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
-  res.status(200).send(`window.__SUPABASE__ = ${JSON.stringify({ url: url.trim(), anonKey: anonKey.trim() })};`);
+  const driveKey = env.GOOGLE_API_KEY || env.DRIVE_API_KEY || '';
+  res.status(200).send(
+    `window.__SUPABASE__ = ${JSON.stringify({ url: url.trim(), anonKey: anonKey.trim() })};\n`
+    + `window.__DRIVE__ = ${JSON.stringify({ apiKey: driveKey.trim() })};`,
+  );
 };

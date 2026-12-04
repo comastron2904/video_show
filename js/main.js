@@ -1,6 +1,6 @@
 import { getSupabase, DEMO_FILMS, DEMO_SETTINGS } from './supabase.js';
 import { generateLook, drawCharacter, loadProfile, saveProfile } from './character.js';
-import { drivePreviewUrl, driveViewUrl } from './drive.js';
+import { drivePreviewUrl, driveViewUrl, driveDirectUrls } from './drive.js';
 import { getDeviceId, getFingerprint } from './device.js';
 
 const $ = (id) => document.getElementById(id);
@@ -117,14 +117,18 @@ const canFullscreen = () => !!(document.fullscreenEnabled || document.webkitFull
 
 async function toggleFullscreen() {
   const el = fsTarget();
+  const video = $('playerFrame').querySelector('video');
   const isFs = document.fullscreenElement || document.webkitFullscreenElement;
   try {
     if (isFs) {
       await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-    } else {
+    } else if (canFullscreen()) {
       await (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
-      // 안드로이드: 전체화면에서 가로로 돌리기
-      try { await screen.orientation?.lock?.('landscape'); } catch { /* 지원 안 함 */ }
+      // 안드로이드: 전체화면에서 가로로 돌리기 (세로 영상은 그대로)
+      const portrait = video && video.videoHeight > video.videoWidth;
+      if (!portrait) { try { await screen.orientation?.lock?.('landscape'); } catch { /* 지원 안 함 */ } }
+    } else if (video?.webkitEnterFullscreen) {
+      video.webkitEnterFullscreen(); // 아이폰: 기본 플레이어 전체화면
     }
   } catch { /* 무시 */ }
 }
@@ -146,35 +150,112 @@ function fitIframe() {
   iframe.style.transform = s < 1 ? `scale(${s})` : '';
 }
 
+// 드라이브 플레이어(iframe) 표시 — 직접 재생이 안 될 때의 예비 수단
+function mountIframe(film) {
+  const frame = $('playerFrame');
+  frame.replaceChildren();
+  frame.classList.remove('native');
+  frame.style.removeProperty('--ratio');
+  frame.style.removeProperty('--ar');
+  const iframe = document.createElement('iframe');
+  iframe.src = drivePreviewUrl(film.file_id);
+  iframe.allow = 'autoplay; fullscreen; encrypted-media';
+  iframe.allowFullscreen = true;
+  iframe.title = film.title;
+  frame.appendChild(iframe);
+  if (!fitObserver && 'ResizeObserver' in window) fitObserver = new ResizeObserver(fitIframe);
+  fitObserver?.observe(frame);
+  requestAnimationFrame(fitIframe);
+  $('fullPlayer').hidden = !canFullscreen();
+  setSwitch(film, 'iframe');
+}
+
+// 휴대폰 기본 <video> 플레이어로 재생 — 화면을 가리는 드라이브 UI 없이 깔끔하게 보임
+let playerToken = 0;
+function mountNative(film) {
+  const token = ++playerToken;
+  const frame = $('playerFrame');
+  frame.replaceChildren();
+  frame.classList.add('native');
+  frame.style.removeProperty('--ratio');
+  frame.style.removeProperty('--ar');
+  fitObserver?.disconnect();
+
+  const video = document.createElement('video');
+  video.controls = true;
+  video.playsInline = true;
+  video.setAttribute('playsinline', '');
+  video.setAttribute('webkit-playsinline', '');
+  video.preload = 'metadata';
+  video.setAttribute('controlsList', 'nodownload');
+  video.title = film.title;
+
+  const spinner = document.createElement('div');
+  spinner.className = 'player-loading';
+  spinner.innerHTML = '<div class="reel"></div>';
+  frame.append(video, spinner);
+
+  const urls = driveDirectUrls(film.file_id);
+  let i = 0;
+  let timer = 0;
+  const alive = () => token === playerToken && video.isConnected;
+  const fallback = () => { clearTimeout(timer); if (alive()) mountIframe(film); };
+  const tryNext = () => {
+    if (!alive()) return;
+    if (i >= urls.length) return fallback();
+    clearTimeout(timer);
+    // 일정 시간 안에 영상 정보가 안 오면 다음 주소 → 마지막엔 드라이브 플레이어
+    timer = setTimeout(tryNext, 12000);
+    video.src = urls[i++];
+    video.load();
+  };
+  video.addEventListener('loadedmetadata', () => {
+    clearTimeout(timer);
+    if (!alive()) return;
+    spinner.remove();
+    if (video.videoWidth && video.videoHeight) {
+      frame.style.setProperty('--ratio', `${video.videoWidth} / ${video.videoHeight}`);
+      frame.style.setProperty('--ar', String(video.videoWidth / video.videoHeight));
+    }
+    video.play().catch(() => { /* 자동재생 차단 시 사용자가 재생 버튼을 누르면 됨 */ });
+  });
+  video.addEventListener('error', () => { if (alive() && !video.videoWidth) tryNext(); });
+
+  $('fullPlayer').hidden = !(canFullscreen() || 'webkitEnterFullscreen' in video);
+  setSwitch(film, 'native');
+  tryNext();
+}
+
+function setSwitch(film, mode) {
+  const btn = $('switchPlayer');
+  btn.hidden = false;
+  btn.textContent = mode === 'native' ? '드라이브 플레이어로 보기' : '기본 플레이어로 보기';
+  btn.onclick = () => (mode === 'native' ? (playerToken++, mountIframe(film)) : mountNative(film));
+}
+
 function openPlayer(film, demo) {
   if (!film) return;
   world?.setPaused(true);
   world?.setSuspended?.(true);
   document.body.classList.add('player-open');
-  $('fullPlayer').hidden = !canFullscreen();
   $('playerTitle').textContent = film.title;
   $('playerMeta').textContent = [film.director, film.runtime].filter(Boolean).join(' · ');
   const frame = $('playerFrame');
   frame.replaceChildren();
   if (demo || film.file_id === 'DEMO') {
+    frame.classList.remove('native');
     const p = document.createElement('div');
     p.className = 'demo-video';
     p.innerHTML = '<span>▶</span><p>데모 모드입니다.<br/>관리자 화면에서 구글 드라이브 링크를 등록하면 여기서 재생돼요.</p>';
     frame.appendChild(p);
     $('driveLink').removeAttribute('href');
+    $('switchPlayer').hidden = true;
+    $('fullPlayer').hidden = !canFullscreen();
   } else {
-    const iframe = document.createElement('iframe');
-    iframe.src = drivePreviewUrl(film.file_id);
-    iframe.allow = 'autoplay; fullscreen; encrypted-media';
-    iframe.allowFullscreen = true;
-    iframe.title = film.title;
-    frame.appendChild(iframe);
-    if (!fitObserver && 'ResizeObserver' in window) fitObserver = new ResizeObserver(fitIframe);
-    fitObserver?.observe(frame);
     $('driveLink').href = driveViewUrl(film.file_id);
+    mountNative(film);
   }
   $('player').hidden = false;
-  requestAnimationFrame(fitIframe);
   $('closePlayer').focus();
 }
 
@@ -184,7 +265,10 @@ function closePlayer() {
   }
   try { screen.orientation?.unlock?.(); } catch { /* 무시 */ }
   fitObserver?.disconnect();
-  $('playerFrame').replaceChildren(); // iframe 제거 → 재생 정지
+  playerToken++;
+  const v = $('playerFrame').querySelector('video');
+  if (v) { v.pause(); v.removeAttribute('src'); v.load(); } // 다운로드 중단
+  $('playerFrame').replaceChildren(); // iframe/video 제거 → 재생 정지
   $('player').hidden = true;
   document.body.classList.remove('player-open');
   world?.setSuspended?.(false);
