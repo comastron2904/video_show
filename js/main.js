@@ -151,7 +151,7 @@ function fitIframe() {
 }
 
 // 드라이브 플레이어(iframe) 표시 — 직접 재생이 안 될 때의 예비 수단
-function mountIframe(film) {
+function mountIframe(film, reasons = null) {
   const frame = $('playerFrame');
   frame.replaceChildren();
   frame.classList.remove('native');
@@ -168,6 +168,27 @@ function mountIframe(film) {
   requestAnimationFrame(fitIframe);
   $('fullPlayer').hidden = !canFullscreen();
   setSwitch(film, 'iframe');
+  if (reasons) {
+    console.warn('[premiere] 기본 플레이어 재생 실패 → 드라이브 플레이어로 전환:', reasons.join(', '));
+    showNotice('기본 플레이어로 열 수 없어 드라이브 플레이어로 전환했어요.', reasons.join(' · '));
+  }
+}
+
+// 영상 위 안내 (몇 초 뒤 자동으로 사라짐)
+function showNotice(text, detail) {
+  const frame = $('playerFrame');
+  const n = document.createElement('div');
+  n.className = 'player-notice';
+  n.setAttribute('role', 'status');
+  const msg = document.createElement('span');
+  msg.textContent = text;
+  if (detail) { const d = document.createElement('small'); d.textContent = detail; msg.appendChild(d); }
+  const x = document.createElement('button');
+  x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', '안내 닫기');
+  x.onclick = () => n.remove();
+  n.append(msg, x);
+  frame.appendChild(n);
+  setTimeout(() => n.remove(), 9000);
 }
 
 // 휴대폰 기본 <video> 플레이어로 재생 — 화면을 가리는 드라이브 UI 없이 깔끔하게 보임
@@ -192,20 +213,23 @@ function mountNative(film) {
 
   const spinner = document.createElement('div');
   spinner.className = 'player-loading';
-  spinner.innerHTML = '<div class="reel"></div>';
+  spinner.innerHTML = '<div class="reel"></div><p>영상을 불러오는 중…</p>';
   frame.append(video, spinner);
 
   const urls = driveDirectUrls(film.file_id);
   let i = 0;
   let timer = 0;
+  const reasons = [];
+  const label = (u) => (u.includes('googleapis') ? 'API' : '직접주소');
   const alive = () => token === playerToken && video.isConnected;
-  const fallback = () => { clearTimeout(timer); if (alive()) mountIframe(film); };
+  const fallback = () => { clearTimeout(timer); if (alive()) mountIframe(film, reasons); };
   const tryNext = () => {
     if (!alive()) return;
     if (i >= urls.length) return fallback();
     clearTimeout(timer);
     // 일정 시간 안에 영상 정보가 안 오면 다음 주소 → 마지막엔 드라이브 플레이어
-    timer = setTimeout(tryNext, 12000);
+    const cur = urls[i];
+    timer = setTimeout(() => { reasons.push(`${label(cur)}: 응답 없음`); tryNext(); }, 15000);
     video.src = urls[i++];
     video.load();
   };
@@ -219,7 +243,12 @@ function mountNative(film) {
     }
     video.play().catch(() => { /* 자동재생 차단 시 사용자가 재생 버튼을 누르면 됨 */ });
   });
-  video.addEventListener('error', () => { if (alive() && !video.videoWidth) tryNext(); });
+  // 오류 코드: 2=네트워크(권한/공개설정), 4=영상이 아닌 응답(용량 큰 파일의 확인 페이지 등) 또는 지원 안 하는 형식
+  video.addEventListener('error', () => {
+    if (!alive() || video.videoWidth) return;
+    reasons.push(`${label(video.currentSrc || video.src)}: 오류 ${video.error?.code ?? '?'}`);
+    tryNext();
+  });
 
   $('fullPlayer').hidden = !(canFullscreen() || 'webkitEnterFullscreen' in video);
   setSwitch(film, 'native');
@@ -231,6 +260,11 @@ function setSwitch(film, mode) {
   btn.hidden = false;
   btn.textContent = mode === 'native' ? '드라이브 플레이어로 보기' : '기본 플레이어로 보기';
   btn.onclick = () => (mode === 'native' ? (playerToken++, mountIframe(film)) : mountNative(film));
+  const swap = $('swapPlayer');
+  swap.hidden = false;
+  swap.setAttribute('aria-label', btn.textContent);
+  swap.title = btn.textContent;
+  swap.onclick = btn.onclick;
 }
 
 function openPlayer(film, demo) {
@@ -250,6 +284,7 @@ function openPlayer(film, demo) {
     frame.appendChild(p);
     $('driveLink').removeAttribute('href');
     $('switchPlayer').hidden = true;
+    $('swapPlayer').hidden = true;
     $('fullPlayer').hidden = !canFullscreen();
   } else {
     $('driveLink').href = driveViewUrl(film.file_id);
