@@ -389,11 +389,61 @@ function updateUrlStatus() {
   return id;
 }
 
+// ── 감독 여러 명 입력 ──
+// DB에는 "김감독, 이감독"처럼 쉼표로 이어 한 칸(director)에 저장합니다.
+function addDirectorRow(value = '', focus = false) {
+  const list = $('directorList');
+  const row = document.createElement('div');
+  row.className = 'director-row';
+  const input = document.createElement('input');
+  input.maxLength = 40;
+  input.value = value;
+  input.placeholder = '감독 이름';
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); addDirectorRow('', true); }
+  });
+  const del = document.createElement('button');
+  del.type = 'button';
+  del.className = 'icon-btn';
+  del.textContent = '✕';
+  del.setAttribute('aria-label', '감독 삭제');
+  del.addEventListener('click', () => {
+    if (list.children.length > 1) row.remove();
+    else input.value = '';
+    updateDirectorButtons();
+  });
+  row.append(input, del);
+  list.appendChild(row);
+  updateDirectorButtons();
+  if (focus) input.focus();
+}
+
+function updateDirectorButtons() {
+  const rows = $('directorList').children;
+  [...rows].forEach((r, i) => {
+    r.querySelector('input').setAttribute('aria-label', `감독 ${i + 1}`);
+  });
+}
+
+function setDirectors(str) {
+  $('directorList').replaceChildren();
+  const names = String(str).split(',').map((s) => s.trim()).filter(Boolean);
+  (names.length ? names : ['']).forEach((n) => addDirectorRow(n));
+}
+
+function getDirectors() {
+  return [...$('directorList').querySelectorAll('input')]
+    .map((i) => i.value.replace(/,/g, ' ').trim())
+    .filter(Boolean);
+}
+
+$('addDirectorBtn').addEventListener('click', () => addDirectorRow('', true));
+
 function openEditor(film) {
   editing = film || null;
   $('editorTitle').textContent = film ? '상영작 수정' : '상영작 추가';
   $('fTitle').value = film?.title || '';
-  $('fDirector').value = film?.director || '';
+  setDirectors(film?.director || '');
   $('fRuntime').value = film?.runtime || '';
   $('fDesc').value = film?.description || '';
   $('fUrl').value = film?.drive_url || '';
@@ -443,7 +493,7 @@ $('filmForm').addEventListener('submit', async (e) => {
   if (!fileId) { $('fUrl').focus(); return; }
   const payload = {
     title: $('fTitle').value.trim(),
-    director: $('fDirector').value.trim(),
+    director: getDirectors().join(', '),
     runtime: $('fRuntime').value.trim(),
     description: $('fDesc').value.trim(),
     drive_url: $('fUrl').value.trim(),

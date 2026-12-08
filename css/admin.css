@@ -115,3 +115,12 @@ input:focus, textarea:focus { border-color: var(--gold); }
 .vote-count { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 14px; text-align: right; white-space: nowrap; }
 .vote-count small { color: var(--muted); font-weight: 500; margin-left: 4px; }
 .vote-note { margin-top: 12px; }
+
+/* 감독 여러 명 입력 */
+.director-field { display: grid; gap: 6px; align-self: start; }
+.align-start { align-self: start; }
+.director-list { display: grid; gap: 6px; }
+.director-row { display: flex; gap: 6px; align-items: center; }
+.director-row input { flex: 1; min-width: 0; }
+.director-row .icon-btn { flex: none; }
+.add-director { justify-self: start; }

@@ -80,8 +80,12 @@
       </div>
       <form id="filmForm" class="grid-2">
         <label class="span-2">제목 *<input id="fTitle" maxlength="60" required /></label>
-        <label>감독<input id="fDirector" maxlength="40" /></label>
-        <label>러닝타임<input id="fRuntime" maxlength="20" placeholder="예: 12분" /></label>
+        <div class="director-field">
+          <span class="label">감독</span>
+          <div id="directorList" class="director-list"></div>
+          <button id="addDirectorBtn" class="btn btn-ghost btn-sm add-director" type="button">+ 감독 추가</button>
+        </div>
+        <label class="align-start">러닝타임<input id="fRuntime" maxlength="20" placeholder="예: 12분" /></label>
         <label class="span-2">소개<textarea id="fDesc" rows="3" maxlength="400"></textarea></label>
         <label class="span-2">구글 드라이브 링크 *
           <input id="fUrl" required placeholder="https://drive.google.com/file/d/…/view?usp=sharing" />
