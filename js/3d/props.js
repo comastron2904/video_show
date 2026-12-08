@@ -43,7 +43,7 @@ function mesh(geo, mat, { cast = true, receive = true } = {}) {
 }
 
 // ---------------- 팜플렛 라이트박스 ----------------
-export function buildStand(film, index, eventTitle, M, { withLight = true, scale = 1.6, img = null } = {}) {
+export function buildStand(film, index, eventTitle, M, { withLight = true, scale = 1.85, img = null } = {}) {
   const g = new THREE.Group();
   const accent = new THREE.Color(film.poster_color || '#c0392b');
 
@@ -125,7 +125,7 @@ export function buildStand(film, index, eventTitle, M, { withLight = true, scale
     g.add(spot, spot.target);
   }
 
-  // 전체 크기 배율 (1.6 → 세로 포스터 약 2.6m × 3.8m, 가로 포스터 약 4.5m × 2.6m)
+  // 전체 크기 배율 (1.85 → 세로 포스터 약 2.8m × 4.2m, 가로 포스터 약 4.9m × 2.8m)
   g.scale.setScalar(scale);
 
   const pickables = [frame, poster, back];

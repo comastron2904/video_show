@@ -34,12 +34,12 @@ export const HALL_D = 32;
 export function computeLayout(n) {
   const count = Math.max(0, n);
   const cols = 4;
-  const slots = [-10.5, -5, 5, 10.5];          // 레드카펫 기준 팜플렛 가로 위치
+  const slots = [-12, -5.8, 5.8, 12];          // 레드카펫 기준 팜플렛 가로 위치 (팜플렛이 커져서 간격 넓힘)
   const partialOrder = [1, 2, 0, 3];           // 한 줄이 덜 찼을 때 카펫 가까운 쪽부터
   const rows = Math.max(1, Math.ceil(count / cols));
   const ax = 23;                               // 레드카펫 중심
   const W = HALL_W;
-  const z0 = 5, rowGap = 5;
+  const z0 = 5, rowGap = 8.5;                  // 줄 간격: 앞줄 팜플렛이 뒷줄 바닥 번호를 가리지 않도록 넉넉히
   const standEnd = z0 + (rows - 1) * rowGap;
   const D = Math.max(HALL_D, standEnd + 11);
 
@@ -344,7 +344,7 @@ export async function createWorld(canvas, options) {
   place(P.buildFloorLamp(M), 0.7, seatZ + 2.6, 0);
 
   // 스탠딩 테이블
-  for (const [x, z] of [[W - 2.8, 9], [W - 2.8, 15], [6.8, 12.5], [7.2, 20.5]]) {
+  for (const [x, z] of [[W - 1.7, 9], [W - 1.7, 15], [6.6, 12.5], [6.8, 20.5]]) {
     if (z < D - 8) place(P.buildCocktailTable(M), x, z, 0);
   }
 
