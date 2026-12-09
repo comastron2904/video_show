@@ -311,9 +311,26 @@ function openPlayer(film, demo) {
   }
   $('player').hidden = false;
   $('closePlayer').focus();
+  // 뒤로가기를 누르면 페이지를 떠나지 않고 플레이어만 닫히도록 기록 하나 추가
+  if (!history.state?.player) history.pushState({ ...(history.state || {}), player: true }, '');
 }
 
+// 닫기 버튼·ESC·바깥 클릭: 추가해 둔 기록을 되돌려서(뒤로가기와 같은 효과) 닫음
 function closePlayer() {
+  if ($('player').hidden) return;
+  if (history.state?.player) {
+    history.back(); // → popstate 에서 hidePlayer()
+    setTimeout(() => { if (!$('player').hidden) hidePlayer(); }, 400); // 혹시 popstate 가 안 오면 직접 닫기
+  } else {
+    hidePlayer();
+  }
+}
+
+window.addEventListener('popstate', () => {
+  if (!$('player').hidden) hidePlayer();
+});
+
+function hidePlayer() {
   if (document.fullscreenElement || document.webkitFullscreenElement) {
     (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
   }
