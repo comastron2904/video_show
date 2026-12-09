@@ -236,6 +236,12 @@ function mountNative(film) {
   video.addEventListener('loadedmetadata', () => {
     clearTimeout(timer);
     if (!alive()) return;
+    // 화면 정보가 없으면 브라우저가 이 영상 형식(예: 아이폰 HEVC)을 못 그리는 것 → 소리만 나고 화면이 검게 나오므로 드라이브 플레이어로
+    if (!video.videoWidth || !video.videoHeight) {
+      reasons.push('이 브라우저에서 화면을 표시할 수 없는 영상 형식');
+      video.pause(); video.removeAttribute('src'); video.load();
+      return fallback();
+    }
     spinner.remove();
     if (video.videoWidth && video.videoHeight) {
       frame.style.setProperty('--ratio', `${video.videoWidth} / ${video.videoHeight}`);
@@ -243,6 +249,19 @@ function mountNative(film) {
     }
     video.play().catch(() => { /* 자동재생 차단 시 사용자가 재생 버튼을 누르면 됨 */ });
   });
+  // 재생은 되는데 화면 프레임이 하나도 안 그려지면(형식 미지원) 드라이브 플레이어로 전환
+  video.addEventListener('playing', () => {
+    setTimeout(() => {
+      if (!alive() || video.paused || video.currentTime < 1.5) return;
+      const q = video.getVideoPlaybackQuality?.();
+      const frames = q ? q.totalVideoFrames : video.webkitDecodedFrameCount;
+      if (frames === 0) {
+        reasons.push('영상 화면을 그리지 못함 (형식 미지원)');
+        video.pause(); video.removeAttribute('src'); video.load();
+        fallback();
+      }
+    }, 2500);
+  }, { once: true });
   // 오류 코드: 2=네트워크(권한/공개설정), 4=영상이 아닌 응답(용량 큰 파일의 확인 페이지 등) 또는 지원 안 하는 형식
   video.addEventListener('error', () => {
     if (!alive() || video.videoWidth) return;
