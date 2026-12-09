@@ -22,5 +22,5 @@ window.__SUPABASE__ = {
 // 키 제한: 'HTTP 리퍼러'에 사이트 주소, 'API 제한'에 Google Drive API 만 허용하세요.
 // 비워 두어도 동작합니다. (드라이브 직접 주소로 재생을 시도하고, 안 되면 드라이브 플레이어로 전환)
 window.__DRIVE__ = {
-  apiKey: '',
+  apiKey: 'AIzaSyB0N2HGIEgYC1gi5zaTibjnsF6fmgu7rog',
 };
